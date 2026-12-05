@@ -1,40 +1,119 @@
 <!DOCTYPE html>
 <html lang="it"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <title>Router TCL</title>
 <style>
-:root{--bg:#f4f4f2;--card:#fff;--tx:#1f2328;--mu:#6b7280;--ac:#2563eb;--bd:#e3e3df;--rd:#c0392b;--ok:#1a7f4b}
-@media(prefers-color-scheme:dark){:root{--bg:#161616;--card:#222;--tx:#ececec;--mu:#9aa0a6;--ac:#6ea0ff;--bd:#333;--rd:#ff7b6b;--ok:#4cc38a}}
-*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--tx)}
-main{max-width:640px;margin:0 auto;padding:12px 12px 80px}
-nav{position:sticky;top:0;display:flex;gap:6px;padding:8px 12px;background:var(--bg);z-index:5;max-width:640px;margin:0 auto}
-nav button{flex:1}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
-h2{font-size:16px;margin:0 0 8px;font-weight:600}
-button{font:inherit;padding:9px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
-button.on{background:var(--ac);color:#fff;border-color:var(--ac)}button.bad{color:var(--rd);border-color:var(--rd)}
-input{font:inherit;width:100%;padding:9px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);margin:4px 0}
-.row{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--bd)}.row:last-child{border:0}
-.row span:first-child{color:var(--mu)}.row span:last-child{text-align:right;word-break:break-all}
-.dev{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
-.dev small{display:block;color:var(--mu)}#msg{position:fixed;bottom:12px;left:12px;right:12px;max-width:616px;margin:auto;padding:10px;border-radius:10px;background:var(--tx);color:var(--bg);display:none}
-pre{white-space:pre-wrap;word-break:break-all;font-size:12px;max-height:50vh;overflow:auto}
-.pill{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--bd)}
+:root{--bg:#f2f2f7;--gr:#fff;--tx:#000;--mu:#6c6c70;--sep:#d1d1d6;--ac:#007aff;--rd:#ff3b30;--ok:#34c759}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--gr:#1c1c1e;--tx:#fff;--mu:#98989f;--sep:#38383a;--ac:#0a84ff;--rd:#ff453a;--ok:#30d158}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:17px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);font-variant-numeric:tabular-nums}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px;border-radius:6px}
+button{font:inherit;color:inherit;cursor:pointer}
+
+.top{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px 4px;display:flex;align-items:center}
+.top h1{font-size:32px;line-height:1.15;margin:0;flex:1;font-weight:700}
+.tb{border:0;background:transparent;color:var(--ac);padding:8px 0;min-height:44px;display:inline-flex;align-items:center;gap:6px}
+.tb.bad{color:var(--rd)}
+.top .tb{padding:8px}
+main{max-width:640px;margin:0 auto;padding:0 16px calc(90px + env(safe-area-inset-bottom))}
+
+.sh{font-size:13px;color:var(--mu);padding:0 16px 6px;margin-top:24px}
+.sf{font-size:13px;color:var(--mu);padding:6px 16px 0}
+.grp{background:var(--gr);border-radius:10px;overflow:hidden}
+.r{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:46px;position:relative;width:100%}
+.r+.r::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--sep);transform:scaleY(.5);transform-origin:top}
+.r>svg.i{color:var(--mu)}
+.l{flex:1;min-width:0}
+.v{color:var(--mu);text-align:right;word-break:break-all;display:inline-flex;align-items:center;gap:8px;justify-content:flex-end}
+.v svg.bars{width:20px;height:14px;color:var(--ac)}
+.empty{color:var(--mu)}
+.act{justify-content:center;width:100%;text-align:center}
+
+details.grp summary{list-style:none;cursor:pointer}
+details.grp summary::-webkit-details-marker{display:none}
+details.grp summary .chev{color:var(--mu);width:18px;height:18px;transition:transform .15s}
+details.grp[open] summary .chev{transform:rotate(90deg)}
+details.grp .r .l{color:var(--tx)}
+
+.av{width:30px;display:grid;place-items:center;color:var(--mu)}
+.nm{flex:1;min-width:0}
+.nm b{display:block;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm small{display:block;color:var(--mu);font-size:13px;word-break:break-all}
+
+label.r{cursor:text}
+.r input{border:0;background:transparent;color:var(--tx);font:inherit;text-align:right;min-width:0;width:55%;padding:0;margin:0;-webkit-appearance:none;appearance:none}
+.r input::placeholder{color:var(--mu)}
+.r input:focus-visible{outline:0}
+.r:focus-within{background:color-mix(in srgb,var(--ac) 8%,var(--gr))}
+
+.sw{width:51px;height:31px;border-radius:99px;border:0;padding:0;background:var(--sep);position:relative;flex:none;transition:background .15s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.sw[aria-checked=true]{background:var(--ok)}
+.sw[aria-checked=true]::after{transform:translateX(20px)}
+
+pre{white-space:pre-wrap;word-break:break-all;font-size:12px;max-height:50vh;overflow:auto;background:var(--gr);border-radius:10px;padding:12px 16px;margin:10px 0 0}
+pre:empty{display:none}
+
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--gr);padding:0 8px env(safe-area-inset-bottom)}
+nav::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:var(--sep);transform:scaleY(.5);transform-origin:top}
+nav div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{border:0;background:transparent;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;padding:8px 4px 6px;min-height:54px}
+nav button.on{color:var(--ac)}
+
+#msg{position:fixed;left:16px;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));max-width:360px;margin:auto;padding:12px 16px;border-radius:12px;background:var(--tx);color:var(--bg);display:none;text-align:center;z-index:9;font-size:15px}
+#msg.bad{background:var(--rd);color:#fff}
+
+#login main{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding-bottom:40px;max-width:420px}
+#login h1{font-size:32px;margin:0 0 4px;text-align:center}
+#login p{color:var(--mu);margin:0 0 24px;text-align:center;font-size:15px}
+#login .go{margin-top:16px;width:100%;border:0;border-radius:10px;background:var(--ac);color:#fff;padding:13px;font-weight:600;min-height:48px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<div id="login" style="display:none"><main><div class="card"><h2>Router TCL</h2>
-<input id="pw" type="password" placeholder="Password del pannello" autocomplete="current-password">
-<button class="on" style="width:100%" onclick="doLogin()">Accedi</button></div></main></div>
+
+<div id="login" style="display:none"><main>
+  <h1>Router TCL</h1><p>Password del pannello</p>
+  <div class="grp"><label class="r"><span class="l">Password</span><input id="pw" type="password" placeholder="Obbligatoria" autocomplete="current-password"></label></div>
+  <button class="go" onclick="doLogin()">Accedi</button>
+</main></div>
+
 <div id="app" style="display:none">
-<nav><button data-t="status" class="on">Stato</button><button data-t="devices">Dispositivi</button><button data-t="wifi">Wi-Fi</button><button data-t="sys">Sistema</button></nav>
-<main id="view"></main></div><div id="msg"></div>
+  <div class="top"><h1 id="ttl">Stato</h1><button class="tb" id="refresh" aria-label="Aggiorna"></button></div>
+  <main id="view"></main>
+  <nav><div id="tabs"></div></nav>
+</div>
+<div id="msg" role="status"></div>
+
 <script>
 const $=s=>document.querySelector(s);let tab='status';
+const P={
+ bars:'<path d="M5 20v-3M10 20v-7M15 20V9M20 20V4"/>',
+ devices:'<rect x="2.5" y="4" width="14" height="11" rx="2"/><path d="M6.5 19h6M9.5 15v4"/><rect x="18" y="9" width="3.5" height="10" rx="1"/>',
+ wifi:'<path d="M2 9a15 15 0 0 1 20 0"/><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M12 19.5h.01"/>',
+ sliders:'<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+ plug:'<path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3"/>',
+ ban:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ users:'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 14a6 6 0 0 1 3 6"/>',
+ tower:'<path d="M12 12v9M8 21h8"/><circle cx="12" cy="9" r="2"/><path d="M7.8 4.8a6 6 0 0 0 0 8.4M16.2 4.8a6 6 0 0 1 0 8.4"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+ chev:'<path d="M9 6l6 6-6 6"/>',
+ refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'
+};
+const ic=(n,c)=>`<svg class="i${c?' '+c:''}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const TABS=[['status','bars','Stato'],['devices','devices','Dispositivi'],['wifi','wifi','Wi-Fi'],['sys','sliders','Sistema']];
+$('#tabs').innerHTML=TABS.map(([k,i,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${ic(i)}<span>${l}</span></button>`).join('');
+$('#refresh').innerHTML=ic('refresh');$('#refresh').onclick=()=>load();
+
 const BAND={0:'5 GHz ospiti',1:'5 GHz',2:'2.4 GHz ospiti',3:'2.4 GHz',4:'Cavo',5:'Cavo',6:'Cavo',7:'Cavo',8:'USB',9:'6 GHz ospiti',10:'6 GHz'};
 const NET={16:'5G SA',17:'5G NSA'};
 const SEC={AP2G:'Wi-Fi 2.4 GHz',AP5G:'Wi-Fi 5 GHz',AP2G_guest:'Ospiti 2.4 GHz',AP5G_guest:'Ospiti 5 GHz'};
+const SIGW=['Nessun segnale','Debole','Debole','Discreto','Buono','Ottimo'];
 function esc(t){return String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function msg(t,bad){const m=$('#msg');m.textContent=t;m.style.background=bad?'var(--rd)':'var(--tx)';m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>m.style.display='none',4000)}
+function msg(t,bad){const m=$('#msg');m.className=bad?'bad':'';m.textContent=t;m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>m.style.display='none',4000)}
 async function api(path,body){
   const o=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-App':'1'},body:JSON.stringify(body)};
   const r=await fetch(path,o);let j={};try{j=await r.json()}catch(e){}
@@ -44,35 +123,45 @@ function show(on){$('#login').style.display=on?'none':'block';$('#app').style.di
 async function doLogin(){try{await api('/api/login',{password:$('#pw').value});$('#pw').value='';show(true);load()}catch(e){msg(e.message,1)}}
 $('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));load()});
-const rows=o=>Object.entries(o||{}).map(([k,v])=>`<div class="row"><span>${esc(k)}</span><span>${esc(typeof v==='object'?JSON.stringify(v):v)}</span></div>`).join('');
+const row=(i,l,v)=>`<div class="r">${ic(i)}<span class="l">${l}</span><span class="v">${v}</span></div>`;
+const rows=o=>Object.entries(o||{}).map(([k,v])=>`<div class="r"><span class="l">${esc(k)}</span><span class="v">${esc(typeof v==='object'?JSON.stringify(v):v)}</span></div>`).join('');
 const up=m=>{m=+m||0;return Math.floor(m/1440)+' g '+Math.floor(m%1440/60)+' h '+m%60+' min'};
-async function load(){const v=$('#view');v.innerHTML='<div class="card">Caricamento...</div>';
-  try{await({status,devices,wifi,sys}[tab])(v)}catch(e){v.innerHTML='<div class="card">'+esc(e.message)+'</div>'}}
-async function status(v){const s=await api('/api/status');
-  v.innerHTML=`<div class="card"><h2>Connessione</h2>
-  <div class="row"><span>Operatore</span><span>${esc(s.modem.NetworkName)}</span></div>
-  <div class="row"><span>Rete</span><span>${esc(NET[s.modem.NetworkType]||s.modem.NetworkType)}</span></div>
-  <div class="row"><span>Segnale</span><span>${esc(s.modem.SignalStrength)} / 5</span></div>
-  <div class="row"><span>Attivo da</span><span>${up(s.ap.DeviceUptime)}</span></div>
-  <div class="row"><span>Dispositivi</span><span>${(s.ap.curr_num_2g||0)+(s.ap.curr_num_5g||0)+(s.ap.curr_num_lan||0)}</span></div></div>
-  <details class="card"><summary>Dettagli modem</summary>${rows(s.modem)}</details>
-  <details class="card"><summary>Dettagli SIM</summary>${rows(s.sim)}</details>
-  <details class="card"><summary>Dettagli rete</summary>${rows(s.net)}</details>`}
-async function devices(v){const d=await api('/api/devices');
-  const item=(x,blocked)=>`<div class="dev"><div>${esc(x.DeviceName&&x.DeviceName!=='*'?x.DeviceName:'Senza nome')}<small>${esc(x.IPAddress||'')} ${esc(x.MacAddress)} ${blocked?'':'· '+esc(BAND[x.ConnectType]||'')}${x.Rssi?' · '+x.Rssi+' dBm':''}</small></div>
-  <button class="${blocked?'':'bad'}" data-mac="${esc(x.MacAddress)}" data-name="${esc(x.DeviceName)}" data-a="${blocked?'unblock':'block'}">${blocked?'Sblocca':'Blocca'}</button></div>`;
-  v.innerHTML=`<div class="card"><h2>Connessi (${d.connected.length})</h2>${d.connected.map(x=>item(x,0)).join('')||'Nessuno'}</div>
-  <div class="card"><h2>Bloccati (${d.blocked.length})</h2>${d.blocked.map(x=>item(x,1)).join('')||'Nessuno'}</div>`;
+const det=(title,body)=>`<details class="grp"><summary class="r"><span class="l">${title}</span>${ic('chev','chev')}</summary>${body}</details>`;
+const sigSvg=n=>`<svg class="bars" viewBox="0 0 20 14" aria-hidden="true">${[0,1,2,3,4].map(i=>`<rect x="${i*4}" y="${14-(3+i*2.75)}" width="3" height="${3+i*2.75}" rx="1" fill="currentColor" opacity="${i<n?1:.25}"/>`).join('')}</svg>`;
+async function load(){const v=$('#view');$('#ttl').textContent=TABS.find(t=>t[0]===tab)[2];v.innerHTML='<p class="empty" style="padding:16px">Caricamento…</p>';
+  try{await({status:vStatus,devices:vDevices,wifi:vWifi,sys:vSys}[tab])(v)}catch(e){v.innerHTML='<p class="empty" style="padding:16px">'+esc(e.message)+'</p>'}}
+
+async function vStatus(v){const s=await api('/api/status');
+  const sig=Math.max(0,Math.min(5,+s.modem.SignalStrength||0));
+  const n=(s.ap.curr_num_2g||0)+(s.ap.curr_num_5g||0)+(s.ap.curr_num_lan||0);
+  v.innerHTML=`<div class="sh">Connessione</div><div class="grp">
+  ${row('tower','Operatore',esc(s.modem.NetworkName||'-'))}
+  ${row('globe','Rete',esc(NET[s.modem.NetworkType]||s.modem.NetworkType||'-'))}
+  ${row('bars','Segnale',sigSvg(sig)+' '+SIGW[sig])}
+  ${row('clock','Attivo da',up(s.ap.DeviceUptime))}
+  ${row('users','Dispositivi',n)}</div>
+  <div class="sh">Dettagli</div><div style="display:grid;gap:10px">${det('Modem',rows(s.modem))}${det('SIM',rows(s.sim))}${det('Rete',rows(s.net))}</div>`}
+
+async function vDevices(v){const d=await api('/api/devices');
+  const item=(x,blocked)=>{const ct=+x.ConnectType;
+  return`<div class="r"><span class="av">${ic(ct>=4&&ct<=8?'plug':'wifi')}</span><div class="nm"><b>${esc(x.DeviceName&&x.DeviceName!=='*'?x.DeviceName:'Senza nome')}</b>
+  <small>${esc(x.IPAddress||'')} ${esc(x.MacAddress)} ${blocked?'':'· '+esc(BAND[x.ConnectType]||'')}${x.Rssi?' · '+esc(x.Rssi)+' dBm':''}</small></div>
+  <button class="tb ${blocked?'':'bad'}" data-mac="${esc(x.MacAddress)}" data-name="${esc(x.DeviceName)}" data-a="${blocked?'unblock':'block'}">${blocked?'Sblocca':'Blocca'}</button></div>`};
+  v.innerHTML=`<div class="sh">Connessi (${d.connected.length})</div><div class="grp">${d.connected.map(x=>item(x,0)).join('')||'<div class="r empty">Nessun dispositivo</div>'}</div>
+  <div class="sh">Bloccati (${d.blocked.length})</div><div class="grp">${d.blocked.map(x=>item(x,1)).join('')||'<div class="r empty">Nessun dispositivo bloccato</div>'}</div>`;
   v.querySelectorAll('button[data-a]').forEach(b=>b.onclick=async()=>{
     if(b.dataset.a==='block'&&!confirm('Bloccare '+(b.dataset.name||b.dataset.mac)+'?'))return;
     try{await api('/api/devices/'+b.dataset.a,{mac:b.dataset.mac,name:b.dataset.name});msg('Fatto');load()}catch(e){msg(e.message,1)}})}
-async function wifi(v){const w=await api('/api/wifi');
-  v.innerHTML=Object.keys(SEC).map(k=>{const a=w[k]||{};return`<div class="card" data-s="${k}"><h2>${SEC[k]} <span class="pill">${a.ApStatus?'acceso':'spento'}</span></h2>
-  <input class="ssid" value="${esc(a.Ssid)}" placeholder="Nome rete">
-  <input class="key" type="password" placeholder="Nuova password (vuoto = invariata)" autocomplete="new-password">
-  <input class="ch" type="number" value="${esc(a.Channel)}" placeholder="Canale">
-  <div style="display:flex;gap:8px;margin-top:6px"><button class="on save" style="flex:1">Salva</button><button class="tog" style="flex:1">${a.ApStatus?'Spegni':'Accendi'}</button></div></div>`}).join('');
-  v.querySelectorAll('.card').forEach(c=>{const s=c.dataset.s,a=w[s]||{};
+
+async function vWifi(v){const w=await api('/api/wifi');
+  v.innerHTML=Object.keys(SEC).map(k=>{const a=w[k]||{};return`<div class="sh">${SEC[k]}</div><div class="grp" data-s="${k}">
+  <div class="r"><span class="l">Attivo</span><button class="sw tog" role="switch" aria-checked="${a.ApStatus?'true':'false'}" aria-label="Accendi o spegni ${SEC[k]}"></button></div>
+  <label class="r"><span class="l">Nome</span><input class="ssid" value="${esc(a.Ssid)}" placeholder="Nome rete"></label>
+  <label class="r"><span class="l">Password</span><input class="key" type="password" placeholder="Invariata" autocomplete="new-password"><button type="button" class="tb eye">Mostra</button></label>
+  <label class="r"><span class="l">Canale</span><input class="ch" type="number" value="${esc(a.Channel)}" placeholder="Auto"></label>
+  <div class="r"><button class="tb act save">Salva modifiche</button></div></div>`}).join('')+'<div class="sf">Lascia la password vuota per non cambiarla.</div>';
+  v.querySelectorAll('.grp[data-s]').forEach(c=>{const s=c.dataset.s,a=w[s]||{};
+    c.querySelector('.eye').onclick=e=>{const i=c.querySelector('.key'),h=i.type==='password';i.type=h?'text':'password';e.currentTarget.textContent=h?'Nascondi':'Mostra'};
     c.querySelector('.save').onclick=async()=>{
       const b={section:s,ssid:c.querySelector('.ssid').value,key:c.querySelector('.key').value,channel:c.querySelector('.ch').value};
       if(b.ssid===a.Ssid)delete b.ssid;if(String(b.channel)===String(a.Channel))delete b.channel;
@@ -81,9 +170,13 @@ async function wifi(v){const w=await api('/api/wifi');
       try{await api('/api/wifi',b);msg('Salvato');setTimeout(load,2500)}catch(e){msg(e.message,1)}};
     c.querySelector('.tog').onclick=async()=>{if(!confirm((a.ApStatus?'Spegnere ':'Accendere ')+SEC[s]+'?'))return;
       try{await api('/api/wifi',{section:s,enabled:!a.ApStatus});msg('Fatto');setTimeout(load,2500)}catch(e){msg(e.message,1)}}})}
-async function sys(v){v.innerHTML=`<div class="card"><h2>Router</h2><button class="bad" id="rb" style="width:100%">Riavvia il router</button></div>
-  <div class="card"><h2>Esplora comando (sola lettura)</h2><input id="cmd" placeholder="es. GetDHCPReserSettings"><button id="go" style="width:100%">Leggi</button><pre id="out"></pre></div>
-  <div class="card"><button id="lo" style="width:100%">Esci dal pannello</button></div>`;
+
+async function vSys(v){v.innerHTML=`<div class="sh">Router</div><div class="grp"><div class="r"><button class="tb bad act" id="rb">Riavvia il router</button></div></div>
+  <div class="sf">Il riavvio interrompe la connessione per qualche minuto.</div>
+  <div class="sh">Esplora comando</div><div class="grp"><label class="r"><span class="l">Comando</span><input id="cmd" placeholder="GetDHCPReserSettings" autocapitalize="off" autocorrect="off"></label>
+  <div class="r"><button class="tb act" id="go">Leggi</button></div></div><pre id="out"></pre>
+  <div class="sf">Sola lettura: accetta solo comandi che iniziano con Get.</div>
+  <div class="sh"></div><div class="grp"><div class="r"><button class="tb act" id="lo">Esci dal pannello</button></div></div>`;
   $('#rb').onclick=async()=>{if(!confirm('Riavviare il router? La connessione cadra per qualche minuto.'))return;try{await api('/api/reboot',{});msg('Riavvio in corso')}catch(e){msg(e.message,1)}};
   $('#go').onclick=async()=>{try{$('#out').textContent=JSON.stringify(await api('/api/raw/'+encodeURIComponent($('#cmd').value.trim())),null,1)}catch(e){$('#out').textContent=e.message}};
   $('#lo').onclick=async()=>{await api('/api/logout',{});show(false)}}
