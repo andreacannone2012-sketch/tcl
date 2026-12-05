@@ -1,0 +1,14 @@
+services:
+  tcl-router-panel:
+    build: .
+    container_name: tcl-router-panel
+    restart: unless-stopped
+    ports:
+      - "8480:8480"
+    environment:
+      ROUTER_HOST: "192.168.1.1"
+      ROUTER_USER: "admin"
+      ROUTER_PASSWORD: "CAMBIA_PASSWORD_ROUTER"
+      APP_PASSWORD: "CAMBIA_PASSWORD_PANNELLO"
+    volumes:
+      - ./data:/data

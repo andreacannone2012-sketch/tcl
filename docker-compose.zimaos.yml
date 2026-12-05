@@ -1,0 +1,54 @@
+# Da incollare in ZimaOS: App Store -> "Installa un'app personalizzata" -> Importa/Docker Compose.
+# Sostituisci UTENTE_GITHUB e REPO con i tuoi (tutto minuscolo) e le due password.
+name: tcl-router-panel
+
+services:
+  tcl-router-panel:
+    image: ghcr.io/UTENTE_GITHUB/REPO:latest
+    container_name: tcl-router-panel
+    restart: unless-stopped
+    pull_policy: always
+    ports:
+      - "8480:8480"
+    environment:
+      ROUTER_HOST: "192.168.1.1"
+      ROUTER_USER: "admin"
+      ROUTER_PASSWORD: "CAMBIA_PASSWORD_ROUTER"
+      APP_PASSWORD: "CAMBIA_PASSWORD_PANNELLO"
+    volumes:
+      - /DATA/AppData/tcl-router-panel/data:/data
+    x-casaos:
+      envs:
+        - container: ROUTER_HOST
+          description:
+            it_it: IP del router
+        - container: ROUTER_PASSWORD
+          description:
+            it_it: Password del router
+        - container: APP_PASSWORD
+          description:
+            it_it: Password del pannello
+      ports:
+        - container: "8480"
+          description:
+            it_it: Porta web del pannello
+      volumes:
+        - container: /data
+          description:
+            it_it: Dati persistenti (chiave di sessione)
+
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: tcl-router-panel
+  author: me
+  category: Network
+  title:
+    it_it: Pannello router TCL
+    en_us: TCL Router Panel
+  description:
+    it_it: Pannello web per gestire il router TCL HH516 (dispositivi, Wi-Fi, riavvio).
+  port_map: "8480"
+  index: /
+  icon: https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/router.png

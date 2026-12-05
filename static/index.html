@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="it"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Router TCL</title>
+<style>
+:root{--bg:#f4f4f2;--card:#fff;--tx:#1f2328;--mu:#6b7280;--ac:#2563eb;--bd:#e3e3df;--rd:#c0392b;--ok:#1a7f4b}
+@media(prefers-color-scheme:dark){:root{--bg:#161616;--card:#222;--tx:#ececec;--mu:#9aa0a6;--ac:#6ea0ff;--bd:#333;--rd:#ff7b6b;--ok:#4cc38a}}
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+main{max-width:640px;margin:0 auto;padding:12px 12px 80px}
+nav{position:sticky;top:0;display:flex;gap:6px;padding:8px 12px;background:var(--bg);z-index:5;max-width:640px;margin:0 auto}
+nav button{flex:1}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
+h2{font-size:16px;margin:0 0 8px;font-weight:600}
+button{font:inherit;padding:9px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+button.on{background:var(--ac);color:#fff;border-color:var(--ac)}button.bad{color:var(--rd);border-color:var(--rd)}
+input{font:inherit;width:100%;padding:9px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);margin:4px 0}
+.row{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--bd)}.row:last-child{border:0}
+.row span:first-child{color:var(--mu)}.row span:last-child{text-align:right;word-break:break-all}
+.dev{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.dev small{display:block;color:var(--mu)}#msg{position:fixed;bottom:12px;left:12px;right:12px;max-width:616px;margin:auto;padding:10px;border-radius:10px;background:var(--tx);color:var(--bg);display:none}
+pre{white-space:pre-wrap;word-break:break-all;font-size:12px;max-height:50vh;overflow:auto}
+.pill{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--bd)}
+</style></head><body>
+<div id="login" style="display:none"><main><div class="card"><h2>Router TCL</h2>
+<input id="pw" type="password" placeholder="Password del pannello" autocomplete="current-password">
+<button class="on" style="width:100%" onclick="doLogin()">Accedi</button></div></main></div>
+<div id="app" style="display:none">
+<nav><button data-t="status" class="on">Stato</button><button data-t="devices">Dispositivi</button><button data-t="wifi">Wi-Fi</button><button data-t="sys">Sistema</button></nav>
+<main id="view"></main></div><div id="msg"></div>
+<script>
+const $=s=>document.querySelector(s);let tab='status';
+const BAND={0:'5 GHz ospiti',1:'5 GHz',2:'2.4 GHz ospiti',3:'2.4 GHz',4:'Cavo',5:'Cavo',6:'Cavo',7:'Cavo',8:'USB',9:'6 GHz ospiti',10:'6 GHz'};
+const NET={16:'5G SA',17:'5G NSA'};
+const SEC={AP2G:'Wi-Fi 2.4 GHz',AP5G:'Wi-Fi 5 GHz',AP2G_guest:'Ospiti 2.4 GHz',AP5G_guest:'Ospiti 5 GHz'};
+function esc(t){return String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function msg(t,bad){const m=$('#msg');m.textContent=t;m.style.background=bad?'var(--rd)':'var(--tx)';m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>m.style.display='none',4000)}
+async function api(path,body){
+  const o=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-App':'1'},body:JSON.stringify(body)};
+  const r=await fetch(path,o);let j={};try{j=await r.json()}catch(e){}
+  if(r.status===401&&path!=='/api/login'){show(false);throw new Error('Sessione scaduta')}
+  if(!r.ok)throw new Error(j.error||('Errore '+r.status));return j}
+function show(on){$('#login').style.display=on?'none':'block';$('#app').style.display=on?'block':'none'}
+async function doLogin(){try{await api('/api/login',{password:$('#pw').value});$('#pw').value='';show(true);load()}catch(e){msg(e.message,1)}}
+$('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));load()});
+const rows=o=>Object.entries(o||{}).map(([k,v])=>`<div class="row"><span>${esc(k)}</span><span>${esc(typeof v==='object'?JSON.stringify(v):v)}</span></div>`).join('');
+const up=m=>{m=+m||0;return Math.floor(m/1440)+' g '+Math.floor(m%1440/60)+' h '+m%60+' min'};
+async function load(){const v=$('#view');v.innerHTML='<div class="card">Caricamento...</div>';
+  try{await({status,devices,wifi,sys}[tab])(v)}catch(e){v.innerHTML='<div class="card">'+esc(e.message)+'</div>'}}
+async function status(v){const s=await api('/api/status');
+  v.innerHTML=`<div class="card"><h2>Connessione</h2>
+  <div class="row"><span>Operatore</span><span>${esc(s.modem.NetworkName)}</span></div>
+  <div class="row"><span>Rete</span><span>${esc(NET[s.modem.NetworkType]||s.modem.NetworkType)}</span></div>
+  <div class="row"><span>Segnale</span><span>${esc(s.modem.SignalStrength)} / 5</span></div>
+  <div class="row"><span>Attivo da</span><span>${up(s.ap.DeviceUptime)}</span></div>
+  <div class="row"><span>Dispositivi</span><span>${(s.ap.curr_num_2g||0)+(s.ap.curr_num_5g||0)+(s.ap.curr_num_lan||0)}</span></div></div>
+  <details class="card"><summary>Dettagli modem</summary>${rows(s.modem)}</details>
+  <details class="card"><summary>Dettagli SIM</summary>${rows(s.sim)}</details>
+  <details class="card"><summary>Dettagli rete</summary>${rows(s.net)}</details>`}
+async function devices(v){const d=await api('/api/devices');
+  const item=(x,blocked)=>`<div class="dev"><div>${esc(x.DeviceName&&x.DeviceName!=='*'?x.DeviceName:'Senza nome')}<small>${esc(x.IPAddress||'')} ${esc(x.MacAddress)} ${blocked?'':'· '+esc(BAND[x.ConnectType]||'')}${x.Rssi?' · '+x.Rssi+' dBm':''}</small></div>
+  <button class="${blocked?'':'bad'}" data-mac="${esc(x.MacAddress)}" data-name="${esc(x.DeviceName)}" data-a="${blocked?'unblock':'block'}">${blocked?'Sblocca':'Blocca'}</button></div>`;
+  v.innerHTML=`<div class="card"><h2>Connessi (${d.connected.length})</h2>${d.connected.map(x=>item(x,0)).join('')||'Nessuno'}</div>
+  <div class="card"><h2>Bloccati (${d.blocked.length})</h2>${d.blocked.map(x=>item(x,1)).join('')||'Nessuno'}</div>`;
+  v.querySelectorAll('button[data-a]').forEach(b=>b.onclick=async()=>{
+    if(b.dataset.a==='block'&&!confirm('Bloccare '+(b.dataset.name||b.dataset.mac)+'?'))return;
+    try{await api('/api/devices/'+b.dataset.a,{mac:b.dataset.mac,name:b.dataset.name});msg('Fatto');load()}catch(e){msg(e.message,1)}})}
+async function wifi(v){const w=await api('/api/wifi');
+  v.innerHTML=Object.keys(SEC).map(k=>{const a=w[k]||{};return`<div class="card" data-s="${k}"><h2>${SEC[k]} <span class="pill">${a.ApStatus?'acceso':'spento'}</span></h2>
+  <input class="ssid" value="${esc(a.Ssid)}" placeholder="Nome rete">
+  <input class="key" type="password" placeholder="Nuova password (vuoto = invariata)" autocomplete="new-password">
+  <input class="ch" type="number" value="${esc(a.Channel)}" placeholder="Canale">
+  <div style="display:flex;gap:8px;margin-top:6px"><button class="on save" style="flex:1">Salva</button><button class="tog" style="flex:1">${a.ApStatus?'Spegni':'Accendi'}</button></div></div>`}).join('');
+  v.querySelectorAll('.card').forEach(c=>{const s=c.dataset.s,a=w[s]||{};
+    c.querySelector('.save').onclick=async()=>{
+      const b={section:s,ssid:c.querySelector('.ssid').value,key:c.querySelector('.key').value,channel:c.querySelector('.ch').value};
+      if(b.ssid===a.Ssid)delete b.ssid;if(String(b.channel)===String(a.Channel))delete b.channel;
+      if(!b.ssid&&!b.key&&!b.channel)return msg('Nessuna modifica');
+      if(!confirm('Applicare? I dispositivi su questa rete potrebbero disconnettersi.'))return;
+      try{await api('/api/wifi',b);msg('Salvato');setTimeout(load,2500)}catch(e){msg(e.message,1)}};
+    c.querySelector('.tog').onclick=async()=>{if(!confirm((a.ApStatus?'Spegnere ':'Accendere ')+SEC[s]+'?'))return;
+      try{await api('/api/wifi',{section:s,enabled:!a.ApStatus});msg('Fatto');setTimeout(load,2500)}catch(e){msg(e.message,1)}}})}
+async function sys(v){v.innerHTML=`<div class="card"><h2>Router</h2><button class="bad" id="rb" style="width:100%">Riavvia il router</button></div>
+  <div class="card"><h2>Esplora comando (sola lettura)</h2><input id="cmd" placeholder="es. GetDHCPReserSettings"><button id="go" style="width:100%">Leggi</button><pre id="out"></pre></div>
+  <div class="card"><button id="lo" style="width:100%">Esci dal pannello</button></div>`;
+  $('#rb').onclick=async()=>{if(!confirm('Riavviare il router? La connessione cadra per qualche minuto.'))return;try{await api('/api/reboot',{});msg('Riavvio in corso')}catch(e){msg(e.message,1)}};
+  $('#go').onclick=async()=>{try{$('#out').textContent=JSON.stringify(await api('/api/raw/'+encodeURIComponent($('#cmd').value.trim())),null,1)}catch(e){$('#out').textContent=e.message}};
+  $('#lo').onclick=async()=>{await api('/api/logout',{});show(false)}}
+api('/api/me').then(r=>{show(r.ok);if(r.ok)load()}).catch(()=>show(false));
+</script></body></html>
