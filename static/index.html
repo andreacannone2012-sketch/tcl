@@ -5,8 +5,8 @@
 <meta name="color-scheme" content="light dark">
 <title>Router TCL</title>
 <style>
-:root{--bg:#f2f2f7;--gr:#fff;--tx:#000;--mu:#6c6c70;--sep:#d1d1d6;--ac:#007aff;--rd:#ff3b30;--ok:#34c759}
-@media(prefers-color-scheme:dark){:root{--bg:#000;--gr:#1c1c1e;--tx:#fff;--mu:#98989f;--sep:#38383a;--ac:#0a84ff;--rd:#ff453a;--ok:#30d158}}
+:root{--bg:#f2f2f7;--gr:#fff;--tx:#000;--mu:#6c6c70;--sep:#d1d1d6;--ac:#007aff;--rd:#ff3b30;--ok:#34c759;--wn:#ff9500}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--gr:#1c1c1e;--tx:#fff;--mu:#98989f;--sep:#38383a;--ac:#0a84ff;--rd:#ff453a;--ok:#30d158;--wn:#ff9f0a}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;font:17px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);font-variant-numeric:tabular-nums}
@@ -33,11 +33,18 @@ main{max-width:640px;margin:0 auto;padding:0 16px calc(90px + env(safe-area-inse
 .empty{color:var(--mu)}
 .act{justify-content:center;width:100%;text-align:center}
 
-details.grp summary{list-style:none;cursor:pointer}
-details.grp summary::-webkit-details-marker{display:none}
-details.grp summary .chev{color:var(--mu);width:18px;height:18px;transition:transform .15s}
-details.grp[open] summary .chev{transform:rotate(90deg)}
-details.grp .r .l{color:var(--tx)}
+details summary{list-style:none;cursor:pointer}
+details summary::-webkit-details-marker{display:none}
+details summary .chev{color:var(--mu);width:18px;height:18px;transition:transform .15s}
+details[open]>summary .chev{transform:rotate(90deg)}
+details .r .l{color:var(--tx)}
+details.sub{position:relative}
+details.sub::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--sep);transform:scaleY(.5);transform-origin:top}
+details.sub>.r:not(summary){padding-left:28px}
+.hn{display:block;color:var(--mu);font-size:13px;margin-top:2px;line-height:1.3}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mu);flex:none;display:inline-block}
+.dot.ok{background:var(--ok)}.dot.wn{background:var(--wn)}.dot.bad{background:var(--rd)}
+.sum b{font-size:19px;font-weight:600;display:block}
 
 .av{width:30px;display:grid;place-items:center;color:var(--mu)}
 .nm{flex:1;min-width:0}
@@ -103,15 +110,15 @@ const P={
  chev:'<path d="M9 6l6 6-6 6"/>',
  refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'
 };
-const ic=(n,c)=>`<svg class="i${c?' '+c:''}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const ic=(n,c)=>!n?'':`<svg class="i${c?' '+c:''}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 const TABS=[['status','bars','Stato'],['devices','devices','Dispositivi'],['wifi','wifi','Wi-Fi'],['sys','sliders','Sistema']];
 $('#tabs').innerHTML=TABS.map(([k,i,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${ic(i)}<span>${l}</span></button>`).join('');
 $('#refresh').innerHTML=ic('refresh');$('#refresh').onclick=()=>load();
 
 const BAND={0:'5 GHz ospiti',1:'5 GHz',2:'2.4 GHz ospiti',3:'2.4 GHz',4:'Cavo',5:'Cavo',6:'Cavo',7:'Cavo',8:'USB',9:'6 GHz ospiti',10:'6 GHz'};
-const NET={16:'5G SA',17:'5G NSA'};
+const NET={0:'Nessun servizio',16:'5G SA (rete 5G completa)',17:'5G NSA (5G appoggiato alla rete 4G)'};
 const SEC={AP2G:'Wi-Fi 2.4 GHz',AP5G:'Wi-Fi 5 GHz',AP2G_guest:'Ospiti 2.4 GHz',AP5G_guest:'Ospiti 5 GHz'};
-const SIGW=['Nessun segnale','Debole','Debole','Discreto','Buono','Ottimo'];
+const SIGW=['Nessun segnale','Molto debole','Debole','Discreto','Buono','Ottimo'];
 function esc(t){return String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function msg(t,bad){const m=$('#msg');m.className=bad?'bad':'';m.textContent=t;m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>m.style.display='none',4000)}
 async function api(path,body){
@@ -123,48 +130,182 @@ function show(on){$('#login').style.display=on?'none':'block';$('#app').style.di
 async function doLogin(){try{await api('/api/login',{password:$('#pw').value});$('#pw').value='';show(true);load()}catch(e){msg(e.message,1)}}
 $('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));load()});
-const row=(i,l,v)=>`<div class="r">${ic(i)}<span class="l">${l}</span><span class="v">${v}</span></div>`;
-const rows=o=>Object.entries(o||{}).map(([k,v])=>`<div class="r"><span class="l">${esc(k)}</span><span class="v">${esc(typeof v==='object'?JSON.stringify(v):v)}</span></div>`).join('');
-const up=m=>{m=+m||0;return Math.floor(m/1440)+' g '+Math.floor(m%1440/60)+' h '+m%60+' min'};
+
+/* ================= Interprete dei dati =================
+   Trasforma i valori grezzi del router in testo comprensibile:
+   etichetta in italiano + significato del valore + giudizio (verde/arancio/rosso) + breve spiegazione. */
+const norm=k=>String(k).toLowerCase().replace(/[^a-z0-9]/g,'');
+const num=v=>{const n=parseFloat(v);return isNaN(n)?null:n};
+const isTrue=v=>v===true||/^(1|true|yes|on|enable|enabled)$/i.test(String(v));
+const Q=(t,tone)=>({t,tone});
+function dur(sec){sec=Math.round(sec);const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),s=sec%60,p=[];
+  if(d)p.push(d+' g');if(h)p.push(h+' h');if(m)p.push(m+' min');if(!d&&!h&&(s||!m))p.push(s+' s');return p.join(' ')||'0 s'}
+const sizeB=n=>{const u=['B','KB','MB','GB','TB'];let i=0;while(n>=1024&&i<4){n/=1024;i++}return (i?n.toFixed(n<10?2:1):Math.round(n))+' '+u[i]};
+const lvl=(t,tone,v,u)=>Q(v+' '+u+' · '+t,tone);
+const FM={
+ txt:v=>Q(String(v)),
+ bool:v=>Q(isTrue(v)?'Sì':'No'),
+ onoff:v=>isTrue(v)?Q('Attivo','ok'):Q('Non attivo'),
+ net:v=>NET[v]?Q(NET[v]):Q(isNaN(v)?String(v):'Tipo di rete n. '+v),
+ conn:v=>({0:Q('Disconnesso','bad'),1:Q('Connessione in corso','wn'),2:Q('Connesso a Internet','ok'),3:Q('Disconnessione in corso','wn')})[+v]||Q('Stato n. '+v),
+ sig5:v=>{const n=Math.max(0,Math.min(5,+v||0));return Q(SIGW[n]+' ('+n+' su 5)',n>=4?'ok':n===3?'wn':'bad')},
+ rsrp:v=>{const n=num(v);if(n===null||n>=0)return Q(String(v));
+   return n>=-80?lvl('ottimo','ok',n,'dBm'):n>=-90?lvl('buono','ok',n,'dBm'):n>=-100?lvl('discreto','wn',n,'dBm'):n>=-110?lvl('debole','bad',n,'dBm'):lvl('molto debole','bad',n,'dBm')},
+ rsrq:v=>{const n=num(v);if(n===null)return Q(String(v));
+   return n>=-10?lvl('ottima','ok',n,'dB'):n>=-15?lvl('buona','ok',n,'dB'):n>=-20?lvl('discreta','wn',n,'dB'):lvl('scarsa','bad',n,'dB')},
+ sinr:v=>{const n=num(v);if(n===null)return Q(String(v));
+   return n>=20?lvl('ottimo','ok',n,'dB'):n>=13?lvl('buono','ok',n,'dB'):n>=0?lvl('discreto','wn',n,'dB'):lvl('scarso','bad',n,'dB')},
+ rssi:v=>{const n=num(v);if(n===null||n>0)return Q(String(v));
+   return n>=-50?lvl('ottimo','ok',n,'dBm'):n>=-60?lvl('molto buono','ok',n,'dBm'):n>=-70?lvl('buono','ok',n,'dBm'):n>=-80?lvl('discreto','wn',n,'dBm'):lvl('debole','bad',n,'dBm')},
+ mins:v=>Q(dur((num(v)||0)*60)),
+ secs:v=>Q(dur(num(v)||0)),
+ bytes:v=>{const n=num(v);return n===null?Q(String(v)):Q(sizeB(n))},
+ date:v=>{let n=num(v);if(n===null)return Q(String(v));if(n<1e11)n*=1000;return Q(new Date(n).toLocaleString('it-IT'))},
+ ct:v=>Q(BAND[v]||'Collegamento n. '+v),
+ ch:v=>+v?Q('Canale '+v):Q('Automatico (sceglie il router)'),
+ sec:v=>{const s=String(v);
+   return /wpa3/i.test(s)?Q(s+' · molto sicura','ok'):/wpa2/i.test(s)?Q(s+' · sicura','ok'):/wpa/i.test(s)?Q(s+' · datata','wn'):/wep/i.test(s)?Q(s+' · insicura','bad'):/none|open|disable/i.test(s)?Q('Nessuna protezione','bad'):Q(s)}
+};
+function fmt(type,v,key){
+  if(v===''||v==null)return Q('Non disponibile');
+  if(v==='***')return Q('Protetto (nascosto)');
+  return (FM[type]||FM.txt)(v,key)}
+
+/* chiave normalizzata -> [etichetta, tipo, spiegazione] */
+const DICT={
+ networkname:['Operatore','txt'],
+ spn:['Nome operatore (dalla SIM)','txt'],
+ networktype:['Tecnologia di rete','net','Il tipo di rete mobile a cui sei collegato.'],
+ signalstrength:['Livello del segnale','sig5','Sintesi del segnale mobile: più barre, migliore la connessione.'],
+ connectionstatus:['Stato della connessione','conn'],
+ roaming:['Roaming','bool','Sì = sei su una rete di un altro operatore/paese: possibili costi extra.'],
+ rsrp:['Potenza del segnale (RSRP)','rsrp','Quanto è forte il segnale della cella. Più vicino a 0 è meglio (es. -85 è meglio di -105).'],
+ rsrq:['Qualità del segnale (RSRQ)','rsrq','Quanto il segnale è “pulito” rispetto al traffico della cella.'],
+ sinr:['Segnale rispetto al disturbo (SINR)','sinr','Più è alto, più la linea può essere veloce e stabile.'],
+ snr:['Segnale rispetto al disturbo (SNR)','sinr','Più è alto, più la linea può essere veloce e stabile.'],
+ rssi:['Intensità ricevuta (RSSI)','rssi','Potenza totale ricevuta: più vicino a 0 è meglio.'],
+ band:['Banda in uso','txt','Frequenza usata dalla rete mobile (es. B3 = 1800 MHz, n78 = 3500 MHz).'],
+ pci:['Cella radio (PCI)','txt','Identificativo della cella a cui sei agganciato; cambia se ti sposti o se la rete ti sposta.'],
+ cellid:['ID della cella','txt','Codice dell’antenna/cella a cui sei collegato.'],
+ apn:['Punto di accesso dati (APN)','txt','Il “portale” con cui l’operatore ti dà accesso a Internet.'],
+ imei:['IMEI del router','txt','Numero di serie del modem; l’operatore lo usa per identificare il dispositivo.'],
+ imsi:['Identità SIM (IMSI)','txt','Identificativo della SIM presso la rete mobile.'],
+ iccid:['Numero di serie SIM (ICCID)','txt','Il numero stampato sulla SIM.'],
+ pinremainingtimes:['Tentativi PIN rimasti','txt','Se arrivano a 0 la SIM si blocca e serve il PUK.'],
+ pukremainingtimes:['Tentativi PUK rimasti','txt','Se arrivano a 0 la SIM è bloccata definitivamente.'],
+ deviceuptime:['Router acceso da','mins','Tempo trascorso dall’ultimo avvio.'],
+ currnum2g:['Dispositivi su Wi-Fi 2.4 GHz','txt'],
+ currnum5g:['Dispositivi su Wi-Fi 5 GHz','txt'],
+ currnumlan:['Dispositivi via cavo','txt'],
+ apstatus:['Rete Wi-Fi','onoff'],
+ ssid:['Nome della rete Wi-Fi','txt'],
+ channel:['Canale Wi-Fi','ch','Il “corsia” radio usata: se la zona è affollata, cambiarlo può ridurre le interferenze.'],
+ securitymode:['Protezione Wi-Fi','sec'],
+ devicename:['Nome dispositivo','txt'],
+ ipaddress:['Indirizzo IP','txt','Indirizzo del dispositivo nella tua rete di casa.'],
+ macaddress:['Indirizzo MAC','txt','Identificativo fisico univoco della scheda di rete.'],
+ connecttype:['Collegato tramite','ct'],
+ wanipaddress:['IP pubblico (WAN)','txt','L’indirizzo con cui sei visibile su Internet; sulle reti mobili è spesso condiviso (CGNAT).'],
+ gateway:['Gateway','txt','Il “punto di uscita” verso Internet.'],
+ subnetmask:['Maschera di rete','txt'],
+ primarydns:['DNS primario','txt','Server che traduce i nomi dei siti in indirizzi.'],
+ secondarydns:['DNS secondario','txt','Server DNS di riserva.']
+};
+function guess(k,v){const n=norm(k);
+  if(typeof v==='boolean')return 'bool';
+  if(/^rsrp/.test(n))return 'rsrp';
+  if(/^rsrq/.test(n))return 'rsrq';
+  if(/sinr|^snr/.test(n))return 'sinr';
+  if(/rssi/.test(n))return 'rssi';
+  if(/security|encrypt|authmode|wpamode/.test(n)&&isNaN(v))return 'sec';
+  if(/uptime/.test(n))return 'mins';
+  if(/duration|connect(ed)?time|onlinetime/.test(n))return 'secs';
+  if(/(bytes|traffic|usage|volume|flow)/.test(n)&&num(v)!==null)return 'bytes';
+  if(/(time|date)$/.test(n)&&num(v)>=1e9&&num(v)<1e13)return 'date';
+  if(/(hidden|roaming|isolation|isolate|^is|^has|^support)/.test(n)&&/^[01]$/.test(String(v)))return 'bool';
+  if(/(enable|switch|dhcp|wps|wmm|apstatus)/.test(n)&&/^[01]$/.test(String(v)))return 'onoff';
+  if(/^(enable|enabled|disable|disabled|on|off)$/i.test(String(v)))return 'onoff';
+  return 'txt'}
+const human=k=>{let s=String(k).replace(/[_-]+/g,' ').replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g,'$1 $2').trim().toLowerCase();
+  s=s.replace(/\b(ip|mac|dns|dhcp|sim|pin|puk|apn|imei|imsi|iccid|lan|wan|ssid|wps|wpa|gsm|lte|nr|usb|ap)\b/g,m=>m.toUpperCase());return s.charAt(0).toUpperCase()+s.slice(1)};
+
+const row=(i,l,v,h)=>`<div class="r">${ic(i)}<span class="l">${l}${h?`<small class="hn">${esc(h)}</small>`:''}</span><span class="v">${v}</span></div>`;
+const irow=(label,f,hint)=>row('',esc(label),(f.tone?`<i class="dot ${f.tone}"></i>`:'')+esc(f.t),hint);
+const sub=(t,b)=>`<details class="sub"><summary class="r"><span class="l">${esc(t)}</span>${ic('chev','chev')}</summary>${b}</details>`;
 const det=(title,body)=>`<details class="grp"><summary class="r"><span class="l">${title}</span>${ic('chev','chev')}</summary>${body}</details>`;
+/* iv: interpreta un intero oggetto. Campi riconosciuti in alto; il resto in “Altri dati”, con etichette leggibili. */
+function iv(o,opt={}){const skip=(opt.skip||[]).map(norm),known=[],other=[],nest=[];
+  for(const [k,v] of Object.entries(o||{})){const nk=norm(k);if(k==='_'||skip.includes(nk))continue;
+    if(v&&typeof v==='object'){
+      if(Array.isArray(v)){
+        if(!v.length)other.push(row('',esc(human(k)),'<span class="empty">Nessuno</span>'));
+        else if(v.every(x=>x&&typeof x==='object'))v.forEach((x,i)=>nest.push(sub(human(k)+' '+(i+1),iv(x))));
+        else other.push(row('',esc(human(k)),esc(v.join(', '))));
+      }else nest.push(sub(human(k),iv(v)));
+      continue}
+    const d=DICT[nk],f=fmt(d?d[1]:guess(k,v),v,k);
+    (d?known:other).push(irow(d?d[0]:human(k),f,d&&d[2]))}
+  const oth=other.length?(known.length||nest.length?sub('Altri dati ('+other.length+')',other.join('')):other.join('')):'';
+  return known.join('')+oth+nest.join('')}
+const pickRows=(o,names)=>{const m={};for(const k in o)m[norm(k)]=o[k];
+  return names.filter(n=>m[n]!==undefined&&m[n]!==''&&m[n]!==null&&DICT[n]).map(n=>irow(DICT[n][0],fmt(DICT[n][1],m[n]),DICT[n][2])).join('')};
+
+const up=m=>dur((+m||0)*60);
 const sigSvg=n=>`<svg class="bars" viewBox="0 0 20 14" aria-hidden="true">${[0,1,2,3,4].map(i=>`<rect x="${i*4}" y="${14-(3+i*2.75)}" width="3" height="${3+i*2.75}" rx="1" fill="currentColor" opacity="${i<n?1:.25}"/>`).join('')}</svg>`;
 async function load(){const v=$('#view');$('#ttl').textContent=TABS.find(t=>t[0]===tab)[2];v.innerHTML='<p class="empty" style="padding:16px">Caricamento…</p>';
   try{await({status:vStatus,devices:vDevices,wifi:vWifi,sys:vSys}[tab])(v)}catch(e){v.innerHTML='<p class="empty" style="padding:16px">'+esc(e.message)+'</p>'}}
 
-async function vStatus(v){const s=await api('/api/status');
-  const sig=Math.max(0,Math.min(5,+s.modem.SignalStrength||0));
-  const n=(s.ap.curr_num_2g||0)+(s.ap.curr_num_5g||0)+(s.ap.curr_num_lan||0);
-  v.innerHTML=`<div class="sh">Connessione</div><div class="grp">
-  ${row('tower','Operatore',esc(s.modem.NetworkName||'-'))}
-  ${row('globe','Rete',esc(NET[s.modem.NetworkType]||s.modem.NetworkType||'-'))}
+async function vStatus(v){const s=await api('/api/status');const m=s.modem||{},ap=s.ap||{};
+  const sig=Math.max(0,Math.min(5,+m.SignalStrength||0));
+  const n2=+ap.curr_num_2g||0,n5=+ap.curr_num_5g||0,nl=+ap.curr_num_lan||0,n=n2+n5+nl;
+  const all={...(s.net||{}),...(s.sim||{}),...m};
+  const verdict=['assente','molto debole','debole','discreta','buona','ottima'][sig];
+  const tone=sig>=4?'ok':sig===3?'wn':'bad';
+  const adv=sig<=2?'Prova a spostare il router vicino a una finestra o in una posizione più alta: spesso il segnale mobile migliora molto.'
+    :sig===3?'Va bene per l’uso quotidiano; se noti rallentamenti prova a cambiare posizione al router.'
+    :'La ricezione non dovrebbe essere un limite per la velocità.';
+  const netT=fmt('net',m.NetworkType).t;
+  const quality=pickRows(all,['connectionstatus','rsrp','rsrq','sinr','snr','rssi','band','pci','cellid','roaming','apn']);
+  v.innerHTML=`<div class="sh">In sintesi</div><div class="grp"><div class="r sum"><span class="l"><b>${esc(m.NetworkName||'Operatore sconosciuto')} · ${esc(netT)}</b><small class="hn">Segnale ${verdict}. ${esc(adv)}</small></span><i class="dot ${tone}"></i></div></div>
+  <div class="sh">Connessione</div><div class="grp">
+  ${row('tower','Operatore',esc(m.NetworkName||'-'))}
+  ${row('globe','Rete',esc(netT))}
   ${row('bars','Segnale',sigSvg(sig)+' '+SIGW[sig])}
-  ${row('clock','Attivo da',up(s.ap.DeviceUptime))}
-  ${row('users','Dispositivi',n)}</div>
-  <div class="sh">Dettagli</div><div style="display:grid;gap:10px">${det('Modem',rows(s.modem))}${det('SIM',rows(s.sim))}${det('Rete',rows(s.net))}</div>`}
+  ${row('clock','Router acceso da',up(ap.DeviceUptime),'Tempo dall’ultimo avvio.')}
+  ${row('users','Dispositivi connessi',n,'Wi-Fi 2.4 GHz: '+n2+' · Wi-Fi 5 GHz: '+n5+' · Cavo: '+nl)}</div>
+  ${quality?`<div class="sh">Qualità della linea</div><div class="grp">${quality}</div>`:''}
+  <div class="sh">Dettagli interpretati</div><div style="display:grid;gap:10px">${det('Modem',iv(s.modem))}${det('SIM',iv(s.sim))}${det('Rete',iv(s.net))}</div>
+  <div class="sf">Verde = ok · arancione = da tenere d’occhio · rosso = problema.</div>`}
 
 async function vDevices(v){const d=await api('/api/devices');
-  const item=(x,blocked)=>{const ct=+x.ConnectType;
+  const KN=['devicename','ipaddress','macaddress','connecttype','rssi'];
+  const item=(x,blocked)=>{const ct=+x.ConnectType,sg=x.Rssi?fmt('rssi',x.Rssi):null;
+  const extra=iv(x,{skip:KN});
   return`<div class="r"><span class="av">${ic(ct>=4&&ct<=8?'plug':'wifi')}</span><div class="nm"><b>${esc(x.DeviceName&&x.DeviceName!=='*'?x.DeviceName:'Senza nome')}</b>
-  <small>${esc(x.IPAddress||'')} ${esc(x.MacAddress)} ${blocked?'':'· '+esc(BAND[x.ConnectType]||'')}${x.Rssi?' · '+esc(x.Rssi)+' dBm':''}</small></div>
-  <button class="tb ${blocked?'':'bad'}" data-mac="${esc(x.MacAddress)}" data-name="${esc(x.DeviceName)}" data-a="${blocked?'unblock':'block'}">${blocked?'Sblocca':'Blocca'}</button></div>`};
+  <small>${esc(x.IPAddress||'')} ${esc(x.MacAddress)} ${blocked?'':'· '+esc(BAND[x.ConnectType]||'')}${sg?' · Segnale '+esc(sg.t):''}</small></div>
+  <button class="tb ${blocked?'':'bad'}" data-mac="${esc(x.MacAddress)}" data-name="${esc(x.DeviceName)}" data-a="${blocked?'unblock':'block'}">${blocked?'Sblocca':'Blocca'}</button></div>${extra?sub('Dettagli',extra):''}`};
   v.innerHTML=`<div class="sh">Connessi (${d.connected.length})</div><div class="grp">${d.connected.map(x=>item(x,0)).join('')||'<div class="r empty">Nessun dispositivo</div>'}</div>
-  <div class="sh">Bloccati (${d.blocked.length})</div><div class="grp">${d.blocked.map(x=>item(x,1)).join('')||'<div class="r empty">Nessun dispositivo bloccato</div>'}</div>`;
+  <div class="sh">Bloccati (${d.blocked.length})</div><div class="grp">${d.blocked.map(x=>item(x,1)).join('')||'<div class="r empty">Nessun dispositivo bloccato</div>'}</div>
+  <div class="sf">Un dispositivo bloccato non può più usare la rete finché non lo sblocchi.</div>`;
   v.querySelectorAll('button[data-a]').forEach(b=>b.onclick=async()=>{
     if(b.dataset.a==='block'&&!confirm('Bloccare '+(b.dataset.name||b.dataset.mac)+'?'))return;
     try{await api('/api/devices/'+b.dataset.a,{mac:b.dataset.mac,name:b.dataset.name});msg('Fatto');load()}catch(e){msg(e.message,1)}})}
 
 async function vWifi(v){const w=await api('/api/wifi');
-  v.innerHTML=Object.keys(SEC).map(k=>{const a=w[k]||{};return`<div class="sh">${SEC[k]}</div><div class="grp" data-s="${k}">
-  <div class="r"><span class="l">Attivo</span><button class="sw tog" role="switch" aria-checked="${a.ApStatus?'true':'false'}" aria-label="Accendi o spegni ${SEC[k]}"></button></div>
+  const oc=a=>+a.Channel?String(a.Channel):'';
+  v.innerHTML=Object.keys(SEC).map(k=>{const a=w[k]||{};
+  const extra=iv(a,{skip:['Ssid','Channel','ApStatus','WpaKey']});
+  return`<div class="sh">${SEC[k]}</div><div class="grp" data-s="${k}">
+  <div class="r"><span class="l">Attivo<small class="hn">${a.ApStatus?'La rete è visibile e i dispositivi possono collegarsi.':'La rete è spenta: nessun dispositivo può collegarsi.'}</small></span><button class="sw tog" role="switch" aria-checked="${a.ApStatus?'true':'false'}" aria-label="Accendi o spegni ${SEC[k]}"></button></div>
   <label class="r"><span class="l">Nome</span><input class="ssid" value="${esc(a.Ssid)}" placeholder="Nome rete"></label>
   <label class="r"><span class="l">Password</span><input class="key" type="password" placeholder="Invariata" autocomplete="new-password"><button type="button" class="tb eye">Mostra</button></label>
-  <label class="r"><span class="l">Canale</span><input class="ch" type="number" value="${esc(a.Channel)}" placeholder="Auto"></label>
-  <div class="r"><button class="tb act save">Salva modifiche</button></div></div>`}).join('')+'<div class="sf">Lascia la password vuota per non cambiarla.</div>';
+  <label class="r"><span class="l">Canale</span><input class="ch" type="number" value="${esc(oc(a))}" placeholder="Automatico"></label>
+  <div class="r"><button class="tb act save">Salva modifiche</button></div>${extra?sub('Altre impostazioni',extra):''}</div>`}).join('')+'<div class="sf">Password vuota = non cambia. Canale vuoto = invariato; scrivi 0 per tornare ad automatico (il router sceglie il canale migliore).</div>';
   v.querySelectorAll('.grp[data-s]').forEach(c=>{const s=c.dataset.s,a=w[s]||{};
     c.querySelector('.eye').onclick=e=>{const i=c.querySelector('.key'),h=i.type==='password';i.type=h?'text':'password';e.currentTarget.textContent=h?'Nascondi':'Mostra'};
     c.querySelector('.save').onclick=async()=>{
       const b={section:s,ssid:c.querySelector('.ssid').value,key:c.querySelector('.key').value,channel:c.querySelector('.ch').value};
-      if(b.ssid===a.Ssid)delete b.ssid;if(String(b.channel)===String(a.Channel))delete b.channel;
+      if(b.ssid===a.Ssid)delete b.ssid;if(String(b.channel)===oc(a))delete b.channel;
       if(!b.ssid&&!b.key&&!b.channel)return msg('Nessuna modifica');
       if(!confirm('Applicare? I dispositivi su questa rete potrebbero disconnettersi.'))return;
       try{await api('/api/wifi',b);msg('Salvato');setTimeout(load,2500)}catch(e){msg(e.message,1)}};
@@ -174,11 +315,18 @@ async function vWifi(v){const w=await api('/api/wifi');
 async function vSys(v){v.innerHTML=`<div class="sh">Router</div><div class="grp"><div class="r"><button class="tb bad act" id="rb">Riavvia il router</button></div></div>
   <div class="sf">Il riavvio interrompe la connessione per qualche minuto.</div>
   <div class="sh">Esplora comando</div><div class="grp"><label class="r"><span class="l">Comando</span><input id="cmd" placeholder="GetDHCPReserSettings" autocapitalize="off" autocorrect="off"></label>
-  <div class="r"><button class="tb act" id="go">Leggi</button></div></div><pre id="out"></pre>
-  <div class="sf">Sola lettura: accetta solo comandi che iniziano con Get.</div>
+  <div class="r"><button class="tb act" id="go">Leggi</button></div></div><div id="out"></div>
+  <div class="sf">Sola lettura: accetta solo comandi che iniziano con Get. Il risultato viene interpretato; “Dati grezzi” mostra il JSON originale.</div>
   <div class="sh"></div><div class="grp"><div class="r"><button class="tb act" id="lo">Esci dal pannello</button></div></div>`;
-  $('#rb').onclick=async()=>{if(!confirm('Riavviare il router? La connessione cadra per qualche minuto.'))return;try{await api('/api/reboot',{});msg('Riavvio in corso')}catch(e){msg(e.message,1)}};
-  $('#go').onclick=async()=>{try{$('#out').textContent=JSON.stringify(await api('/api/raw/'+encodeURIComponent($('#cmd').value.trim())),null,1)}catch(e){$('#out').textContent=e.message}};
+  let last=null,raw=false;
+  const showOut=()=>{const o=$('#out');if(last===null){o.innerHTML='';return}
+    if(last&&last.__err){o.innerHTML='<p class="empty" style="padding:8px 16px">'+esc(last.__err)+'</p>';return}
+    const data=Array.isArray(last)?{Elenco:last}:last;
+    o.innerHTML=`<div class="sh" style="display:flex;align-items:center">Risultato<button class="tb" id="rw" style="margin-left:auto;padding:0;min-height:0">${raw?'Vista leggibile':'Dati grezzi'}</button></div>`
+      +(raw?`<pre>${esc(JSON.stringify(last,null,1))}</pre>`:`<div class="grp">${(data&&typeof data==='object'?iv(data):irow('Valore',fmt('txt',data)))||'<div class="r empty">Nessun dato</div>'}</div>`);
+    $('#rw').onclick=()=>{raw=!raw;showOut()}};
+  $('#rb').onclick=async()=>{if(!confirm('Riavviare il router? La connessione cadrà per qualche minuto.'))return;try{await api('/api/reboot',{});msg('Riavvio in corso')}catch(e){msg(e.message,1)}};
+  $('#go').onclick=async()=>{try{last=await api('/api/raw/'+encodeURIComponent($('#cmd').value.trim()))}catch(e){last={__err:e.message}}showOut()};
   $('#lo').onclick=async()=>{await api('/api/logout',{});show(false)}}
 api('/api/me').then(r=>{show(r.ok);if(r.ok)load()}).catch(()=>show(false));
 </script></body></html>
