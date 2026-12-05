@@ -80,7 +80,7 @@ pre:empty{display:none}
 
 nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--gr);padding:0 8px env(safe-area-inset-bottom)}
 nav::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:var(--sep);transform:scaleY(.5);transform-origin:top}
-nav div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 nav button{border:0;background:transparent;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;padding:8px 4px 6px;min-height:54px}
 nav button.on{color:var(--ac)}
 
@@ -121,10 +121,11 @@ const P={
  tower:'<path d="M12 12v9M8 21h8"/><circle cx="12" cy="9" r="2"/><path d="M7.8 4.8a6 6 0 0 0 0 8.4M16.2 4.8a6 6 0 0 1 0 8.4"/>',
  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
  chev:'<path d="M9 6l6 6-6 6"/>',
- refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'
+ refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+ bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>'
 };
 const ic=(n,c)=>!n?'':`<svg class="i${c?' '+c:''}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
-const TABS=[['status','bars','Stato'],['devices','devices','Dispositivi'],['wifi','wifi','Wi-Fi'],['sys','sliders','Sistema']];
+const TABS=[['status','bars','Stato'],['devices','devices','Dispositivi'],['wifi','wifi','Wi-Fi'],['advice','bulb','Consigli'],['sys','sliders','Sistema']];
 $('#tabs').innerHTML=TABS.map(([k,i,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${ic(i)}<span>${l}</span></button>`).join('');
 $('#refresh').innerHTML=ic('refresh');$('#refresh').onclick=()=>load();
 
@@ -153,7 +154,7 @@ const isTrue=v=>v===true||/^(1|true|yes|on|enable|enabled)$/i.test(String(v));
 const Q=(t,tone)=>({t,tone});
 function dur(sec){sec=Math.round(sec);const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),s=sec%60,p=[];
   if(d)p.push(d+' g');if(h)p.push(h+' h');if(m)p.push(m+' min');if(!d&&!h&&!m)p.push(s+' s');return p.join(' ')||'0 s'}
-const sizeB=n=>{const u=['B','KB','MB','GB','TB'];let i=0;while(n>=1024&&i<4){n/=1024;i++}return (i?n.toFixed(n<10?2:1):Math.round(n))+' '+u[i]};
+const sizeB=n=>{const u=['B','KB','MB','GB','TB'];let i=0;while(n>=1024&&i<4){n/=1024;i++}return (i?n.toFixed(n<10?2:1).replace('.',','):Math.round(n))+' '+u[i]};
 const lvl=(t,tone,v,u)=>Q(v+' '+u+' · '+t,tone);
 const FM={
  txt:v=>Q(String(v)),
@@ -170,6 +171,7 @@ const FM={
    return n>=20?lvl('ottimo','ok',n,'dB'):n>=13?lvl('buono','ok',n,'dB'):n>=0?lvl('discreto','wn',n,'dB'):lvl('scarso','bad',n,'dB')},
  rssi:v=>{const n=num(v);if(n===null||n>0)return Q(String(v));
    return n>=-50?lvl('ottimo','ok',n,'dBm'):n>=-60?lvl('molto buono','ok',n,'dBm'):n>=-70?lvl('buono','ok',n,'dBm'):n>=-80?lvl('discreto','wn',n,'dBm'):lvl('debole','bad',n,'dBm')},
+ spd:v=>{const b=(num(v)||0)*8;return Q(b>=1e6?(b/1e6).toFixed(1).replace('.',',')+' Mbit/s':Math.round(b/1e3)+' kbit/s')},
  mins:v=>Q(dur((num(v)||0)*60)),
  secs:v=>Q(dur(num(v)||0)),
  bytes:v=>{const n=num(v);return n===null?Q(String(v)):Q(sizeB(n))},
@@ -238,7 +240,12 @@ const DICT={
  currnum:['Dispositivi collegati','txt'],
  ssidhidden:['Nome rete nascosto','bool','Sì = la rete non compare nell’elenco Wi-Fi: va digitata a mano.'],
  apisolation:['Isolamento dispositivi','bool','Sì = i dispositivi di questa rete non si vedono tra loro (tipico degli ospiti).'],
- countrycode:['Paese','txt'],maxnumsta:['Dispositivi massimi','txt']
+ countrycode:['Paese','txt'],maxnumsta:['Dispositivi massimi','txt'],
+ usedata:['Dati usati','bytes','Contatore del router: potrebbe ripartire a ogni riconnessione.'],
+ usedtimes:['Minuti di connessione','txt'],billingday:['Giorno di rinnovo','txt'],monthlyplan:['Limite mensile','txt','0 = nessun limite impostato nel router.'],
+ dlbytes:['Dati scaricati','bytes'],ulbytes:['Dati inviati','bytes'],connectiontime:['Connesso da','secs'],
+ speeddl:['Velocità in download','spd'],speedul:['Velocità in upload','spd'],ipv4adrress:['Indirizzo IP (visto da Internet)','txt'],
+ mpdprejectcount:['Rifiuti della rete','txt','Quante volte la rete mobile ha rifiutato la connessione: dovrebbe essere 0.']
 };
 function guess(k,v){const n=norm(k);
   if(typeof v==='boolean')return 'bool';
@@ -285,7 +292,7 @@ const pickRows=(o,names)=>{const m={};for(const k in o)m[norm(k)]=o[k];
 const up=m=>dur((+m||0)*60);
 const sigSvg=n=>`<svg class="bars" viewBox="0 0 20 14" aria-hidden="true">${[0,1,2,3,4].map(i=>`<rect x="${i*4}" y="${14-(3+i*2.75)}" width="3" height="${3+i*2.75}" rx="1" fill="currentColor" opacity="${i<n?1:.25}"/>`).join('')}</svg>`;
 async function load(){const v=$('#view');$('#ttl').textContent=TABS.find(t=>t[0]===tab)[2];v.innerHTML='<p class="empty" style="padding:16px">Caricamento…</p>';
-  try{await({status:vStatus,devices:vDevices,wifi:vWifi,sys:vSys}[tab])(v)}catch(e){v.innerHTML='<p class="empty" style="padding:16px">'+esc(e.message)+'</p>'}}
+  try{await({status:vStatus,devices:vDevices,wifi:vWifi,advice:vAdvice,sys:vSys}[tab])(v)}catch(e){v.innerHTML='<p class="empty" style="padding:16px">'+esc(e.message)+'</p>'}}
 
 const NETS={0:'Nessun servizio',16:'5G',17:'5G'};
 async function vStatus(v){const s=await api('/api/status');const m=s.modem||{},ap=s.ap||{},nt=s.net||{},sm=s.sim||{};
@@ -305,11 +312,17 @@ async function vStatus(v){const s=await api('/api/status');const m=s.modem||{},a
     +R('Chiamate VoLTE','onoff',m.VoLTE_status,DICT.voltestatus[2])+R('Chiamate VoIP','onoff',m.VoIP_status)
     +R('SIM','txt',sm.SPN)+(plmn.length>=5?irow('Codice operatore',Q(plmn.slice(0,3)+'-'+plmn.slice(3)),'Codice paese e operatore (222 = Italia).'):'')
     +(+m.UnreadSMSCount>0?R('SMS non letti','txt',m.UnreadSMSCount):'');
+  const cn=s.conn||{},us=s.usage||{};
+  const traf=(cn.DlBytes!=null?irow('Traffico di questa connessione',Q('↓ '+sizeB(+cn.DlBytes||0)+' · ↑ '+sizeB(+cn.UlBytes||0)),'Dati scaricati (↓) e inviati (↑) da quando il router si è connesso.'):'')
+    +(cn.Speed_Dl!=null?irow('Velocità adesso',Q('↓ '+FM.spd(cn.Speed_Dl).t+' · ↑ '+FM.spd(cn.Speed_Ul).t),'Traffico in questo momento, non la velocità massima della linea.'):'')
+    +R('Connesso da','secs',cn.ConnectionTime)
+    +R('Dati usati nel mese','bytes',us.UsedData,'Contatore del router: potrebbe ripartire a ogni riconnessione. Per il consumo reale usa l’app del tuo operatore.')
+    +R('Indirizzo IP (visto da Internet)','txt',cn.IPv4Adrress);
   v.innerHTML=`<div class="grp"><div class="r hero"><span class="l"><b>${esc(m.NetworkName||'Operatore sconosciuto')} · ${esc(net)}</b><span class="sm">${esc(txt)}</span></span><span class="v">${sigSvg(sig)}</span></div></div>
   <div class="sh"></div><div class="grp">
   ${row('users','Dispositivi connessi',n,'Wi-Fi 2.4 GHz: '+n2+' · Wi-Fi 5 GHz: '+n5+' · Cavo: '+nl)}
   ${row('clock','Router acceso da',up(ap.DeviceUptime))}</div>
-  <div class="sh"></div><div style="display:grid;gap:10px">${qual?det('Qualità del segnale',qual,SIGW[sig]):''}${oth?det('Altre informazioni',oth):''}</div>
+  <div class="sh"></div><div style="display:grid;gap:10px">${qual?det('Qualità del segnale',qual,SIGW[sig]):''}${traf?det('Traffico e connessione',traf):''}${oth?det('Altre informazioni',oth):''}</div>
   <div class="sf">Tocca una riga con la “i” per leggerne il significato.</div>`}
 
 async function vDevices(v){const d=await api('/api/devices');
@@ -352,6 +365,57 @@ async function vWifi(v){const w=await api('/api/wifi');
       try{await api('/api/wifi',b);msg('Salvato');setTimeout(load,2500)}catch(e){msg(e.message,1)}};
     c.querySelector('.tog').onclick=async()=>{if(!confirm((a.ApStatus?'Spegnere ':'Accendere ')+SEC[s]+'?'))return;
       try{await api('/api/wifi',{section:s,enabled:!a.ApStatus});msg('Fatto');setTimeout(load,2500)}catch(e){msg(e.message,1)}}})}
+
+
+const goTab=k=>{tab=k;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.t===k));load()};
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){e.preventDefault();goTab(g.dataset.go)}});
+function advise(S){const m=S.modem||{},nt=S.net||{},cn=S.conn||{},us=S.usage||{},ap=S.ap||{},w=S.w||{},dv=(S.devs&&S.devs.connected)||[],A=[],OK=[];
+  const add=(p,t,d,go,gl)=>A.push({p,t,d,go,gl});
+  const rsrp=num(nt.RSRP),g5=num(nt.RSRP_5G),sinr=num(nt.SINR);
+  const nameOf=x=>x.DeviceName&&x.DeviceName!=='*'?x.DeviceName:'dispositivo senza nome ('+x.IPAddress+')';
+  const sameOp=norm(m.NetworkName||'')===norm((S.sim||{}).SPN||'');
+  // connessione
+  if(cn.ConnectionStatus!=null&&+cn.ConnectionStatus!==2)add('hi','Il router non è connesso a Internet','Lo stato della connessione mobile non risulta “connesso”. Controlla che la SIM sia inserita e attiva e prova a riavviare il router.','sys','Vai a Sistema');
+  else if(+cn.mPdpRejectCount>0||+cn.Conprofileerror>0)add('hi','La rete mobile ha rifiutato la connessione','Il router ha avuto '+(cn.mPdpRejectCount||0)+' rifiuti dalla rete. Se la connessione cade spesso, controlla le impostazioni APN dell’operatore dalla pagina web del router.');
+  else if(cn.ConnectionStatus!=null)OK.push('Nessun errore di connessione');
+  if(+m.Roaming&&!sameOp)add('hi','Sei in roaming','Il router è agganciato a una rete diversa da quella della tua SIM: possono esserci costi extra. Se non è voluto, controlla l’operatore selezionato.');
+  // segnale
+  if(rsrp!==null){
+    if(rsrp<-105)add('hi','Segnale mobile debole: sposta il router','4G a '+rsrp+' dBm: è molto basso e rallenta tutta la casa. Porta il router vicino a una finestra, in alto e lontano da muri spessi o cemento armato. Dopo ogni spostamento aspetta un minuto e guarda “Potenza 4G” nella scheda Stato: l’obiettivo è meglio di -90.','status','Vai a Stato');
+    else if(rsrp<-90)add('md','Migliora la posizione del router','Segnale 4G a '+rsrp+' dBm'+(g5!==null?' e 5G a '+g5+' dBm':'')+': discreto, non ottimo. Spostare il router vicino a una finestra, in alto e lontano da muri spessi spesso guadagna 10 dBm o più, cioè più velocità e meno cali. Dopo ogni spostamento aspetta un minuto e controlla “Potenza 4G”: l’obiettivo è meglio di -90.','status','Vai a Stato');
+    else OK.push('Segnale mobile buono');}
+  if(+m.NetworkType===17&&g5!==null&&g5<-105)add('lo','5G debole: se la linea è instabile prova solo 4G','Il 5G è agganciato a '+g5+' dBm: quando il 5G è ai limiti, il router può continuare a saltare tra 4G e 5G. Se noti cali o rallentamenti improvvisi, nella pagina web del router puoi provare la modalità “solo 4G”: a volte è più stabile. Se va bene così, lascia com’è.');
+  if(/\+/.test(nt.Tr069_band||''))OK.push('Più bande 4G+5G combinate ('+nt.Tr069_band+')');
+  // dispositivi
+  const weak=dv.filter(x=>+x.ConnectType<4&&+x.Rssi&&+x.Rssi<-75);
+  if(weak.length)add('md',weak.length+(weak.length>1?' dispositivi con':' dispositivo con')+' segnale Wi-Fi debole',weak.map(x=>nameOf(x)+' ('+x.Rssi+' dBm, '+(BAND[x.ConnectType]||'Wi-Fi')+')').join('; ')+'. Un segnale così debole rende lenta la connessione di quel dispositivo. Avvicinalo al router o, se la distanza è fissa, un ripetitore Wi-Fi può aiutare. Passare ai 5 GHz non servirebbe: arrivano meno lontano dei 2.4 GHz.','devices','Vai a Dispositivi');
+  const un=dv.filter(x=>!x.DeviceName||x.DeviceName==='*');
+  if(un.length>=3)add('lo',un.length+' dispositivi senza nome','Molti telefoni e tablet moderni non comunicano il nome: è normale. Per sicurezza controlla di riconoscerli tutti: spegni il Wi-Fi sui tuoi dispositivi a uno a uno e guarda quali spariscono dall’elenco. Se ne resta uno che non è tuo, cambia la password del Wi-Fi.','devices','Vai a Dispositivi');
+  // Wi-Fi
+  const a2=w.AP2G||{},a5=w.AP5G||{};
+  if(/^[A-Za-z]+-[A-Z0-9]{4}$/.test(a2.Ssid||''))add('lo','Nome Wi-Fi di fabbrica: controlla la password','Il nome “'+a2.Ssid+'” sembra quello predefinito, quindi la password potrebbe essere ancora quella stampata sull’etichetta del router. Se non l’hai mai cambiata, impostane una tua (almeno 12 caratteri): chiunque abbia visto l’etichetta potrebbe conoscerla.','wifi','Vai a Wi-Fi');
+  if(+a2.CurChannel===13||+a2.Channel===13)add('lo','Canale 2.4 GHz 13: alcuni dispositivi non lo vedono','Il canale 13 è permesso in Italia, ma dispositivi pensati per altri paesi (per esempio USA) possono non vedere la rete o collegarsi male. Cambia canale solo se succede: prova 1, 6 o 11.','wifi','Vai a Wi-Fi');
+  const guestOn=[w.AP2G_guest,w.AP5G_guest].some(x=>x&&+x.ApStatus);
+  if(guestOn)add('lo','La rete ospiti è accesa','Se non hai ospiti, spegnerla riduce i punti di accesso alla tua rete.','wifi','Vai a Wi-Fi');else if(w.AP2G_guest)OK.push('Reti ospiti spente');
+  if(+a2.SecurityMode===3&&+a5.SecurityMode===3)OK.push('Wi-Fi protetto con WPA2');
+  // consumi
+  const dl=+cn.DlBytes||0,ul=+cn.UlBytes||0,used=+us.UsedData||0;
+  const same=used>0&&dl+ul>0&&Math.abs(used-(dl+ul))/used<.02&&Math.abs((+us.UsedTimes||0)-Math.round((+cn.ConnectionTime||0)/60))<=2;
+  if(us.MonthlyPlan!=null&&(+us.MonthlyPlan===0||same))add('lo','Controlla i consumi dall’app dell’operatore',(same?'I '+sizeB(used)+' di “consumo mensile” del router coincidono con quelli di questa sola connessione ('+Math.round((+cn.ConnectionTime||0)/60)+' minuti): il contatore sembra ripartire a ogni riconnessione o riavvio. ':'')+(+us.MonthlyPlan===0?'Inoltre nel router non è impostato nessun limite mensile, quindi non può avvisarti. ':'')+'Per sapere quanto hai consumato davvero nel mese, usa l’app del tuo operatore.');
+  // uptime
+  if(+ap.DeviceUptime>43200)add('lo','Riavvia il router ogni tanto','Il router è acceso da più di 30 giorni. Un riavvio ogni tanto (dalla scheda Sistema) risolve spesso rallentamenti inspiegabili.','sys','Vai a Sistema');
+  const order={hi:0,md:1,lo:2};A.sort((x,y)=>order[x.p]-order[y.p]);return{A,OK}}
+const srow=x=>`<div class="r hs"><span class="l">${esc(x.t)}<i class="inf">i</i><small class="hn">${esc(x.d)}${x.go?`<br><a href="#" class="lk" data-go="${x.go}" style="color:var(--ac);text-decoration:none;display:inline-block;margin-top:6px">${esc(x.gl)} ›</a>`:''}</small></span><i class="dot ${x.p==='hi'?'bad':x.p==='md'?'wn':''}"></i></div>`;
+async function vAdvice(v){
+  const [s,w,d]=await Promise.all([api('/api/status'),api('/api/wifi'),api('/api/devices')]);
+  const {A,OK}=advise({...s,w,devs:d});
+  const main=A.filter(x=>x.p!=='lo'),opt=A.filter(x=>x.p==='lo');
+  const head=main.some(x=>x.p==='hi')?'C’è qualcosa da sistemare':main.length?'Funziona, ma si può migliorare':'Tutto a posto';
+  const sub=(main.length?main.length+(main.length>1?' consigli principali':' consiglio principale'):'Nessun consiglio importante')+(opt.length?' · '+opt.length+' facoltativi':'');
+  v.innerHTML=`<div class="grp"><div class="r hero"><span class="l"><b>${head}</b><span class="sm">${sub}. Tocca un consiglio per leggerlo.</span></span></div></div>
+  ${main.length?`<div class="sh">Da fare</div><div class="grp">${main.map(srow).join('')}</div>`:''}
+  <div class="sh"></div><div style="display:grid;gap:10px">${opt.length?det('Facoltativi ('+opt.length+')',opt.map(srow).join('')):''}${OK.length?det('Va tutto bene ('+OK.length+')',OK.map(t=>irow(t,Q('','ok'))).join('')):''}</div>
+  <div class="sf">I consigli si basano sui dati del router in questo momento.</div>`}
 
 async function vSys(v){v.innerHTML=`<div class="sh">Router</div><div class="grp"><div class="r"><button class="tb bad act" id="rb">Riavvia il router</button></div></div>
   <div class="sf">Il riavvio interrompe la connessione per qualche minuto.</div>

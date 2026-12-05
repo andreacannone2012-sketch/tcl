@@ -116,11 +116,20 @@ def me():
     return jsonify(ok=bool(session.get("ok")))
 
 
+def optional(name):
+    """Comando facoltativo: se il router non lo conosce, il pannello funziona lo stesso."""
+    try:
+        return mask(gw.call(name))
+    except RouterError:
+        return {}
+
+
 @app.get("/api/status")
 @auth
 def status():
     return jsonify(modem=gw.call("GetModemStatus"), sim=mask(gw.call("GetSimStatus")),
-                   ap=gw.call("GetApStatus"), net=mask(gw.call("GetNetworkInfo")))
+                   ap=gw.call("GetApStatus"), net=mask(gw.call("GetNetworkInfo")),
+                   conn=optional("GetConnectionState"), usage=optional("GetUsageSettings"))
 
 
 @app.get("/api/devices")
